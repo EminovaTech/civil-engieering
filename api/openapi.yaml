@@ -1,0 +1,2281 @@
+openapi: 3.1.0
+info:
+  title: Eminova Civil Engineering Platform API
+  version: 0.1.0
+  description: Contract of the demo (lots 1 to 6). The mock API in app/src/mocks implements it; the real backend must too.
+servers:
+  - url: /api/v1
+security:
+  - bearer: []
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '204': { description: Signed out }
+        '401': { $ref: '#/components/responses/Error' }
+  /session:
+    get:
+      operationId: getSession
+      responses:
+        '200':
+          description: Current user and demo date
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Error' }
+  /projects:
+    get:
+      operationId: listProjects
+      description: Internal roles only.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: sort, in: query, schema: { type: string, enum: [id, name, end, fee] } }
+      responses:
+        '200':
+          description: Page of projects
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectPage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /projects/{id}:
+    get:
+      operationId: getProject
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Project
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /audit:
+    get:
+      operationId: listAudit
+      description: admin only. Newest first.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Page of audit entries
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditPage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /demo/reset:
+    post:
+      operationId: resetDemo
+      description: Mock API only. admin only. Restores the sample data; sessions are kept.
+      responses:
+        '204': { description: Data restored }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /projects/{id}/gates:
+    get:
+      operationId: getGates
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GateBoard' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{id}/gates/{n}/evidence/{i}:
+    put:
+      operationId: setGateEvidence
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: string } }
+        - { name: i, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties: { done: { type: boolean } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GateBoard' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{id}/gates/{n}/actions/pass:
+    post:
+      operationId: passGate
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GateBoard' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{id}/burn:
+    get:
+      operationId: getBurn
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Burn' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{id}/decisions:
+    get:
+      operationId: listDecisions
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /risks:
+    post:
+      operationId: createRisk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RiskInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Risk' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    get:
+      operationId: listRisks
+      parameters:
+        - { name: projectId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Risk' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /changes:
+    post:
+      operationId: logChange
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [projectId, title, trigger, fee, days], properties: { projectId: { type: string }, title: { type: string }, trigger: { type: string }, fee: { type: integer }, days: { type: integer }, notice: { type: string } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    get:
+      operationId: listChanges
+      parameters:
+        - { name: projectId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Change' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /people:
+    get:
+      operationId: listPeople
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Person' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /packages:
+    get:
+      operationId: listPackages
+      parameters:
+        - { name: projectId, in: query, required: true, schema: { type: string } }
+        - { name: state, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PackageList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /packages/{id}:
+    get:
+      operationId: getPackage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Package' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /packages/{id}/checks/{name}:
+    put:
+      operationId: setCheck
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties: { done: { type: boolean } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Package' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /packages/{id}/comments:
+    get:
+      operationId: listComments
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: addComment
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties: { text: { type: string } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /packages/{id}/comments/{commentId}/resolve:
+    post:
+      operationId: resolveComment
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: commentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /packages/{id}/actions/{name}:
+    post:
+      operationId: packageAction
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Package' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /documents:
+    get:
+      operationId: listDocuments
+      parameters:
+        - { name: projectId, in: query, required: true, schema: { type: string } }
+        - { name: state, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /documents/{id}/history:
+    get:
+      operationId: getDocumentHistory
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/HistoryEntry' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /documents/{id}/actions/{name}:
+    post:
+      operationId: documentAction
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /transmittals:
+    get:
+      operationId: listTransmittals
+      parameters:
+        - { name: projectId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Transmittal' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /transmittals/{id}/acknowledge:
+    post:
+      operationId: acknowledgeTransmittal
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transmittal' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /me/tasks:
+    get:
+      operationId: listTasks
+      parameters:
+        - { name: projectId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Task' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/tasks/{id}/done:
+    put:
+      operationId: setTaskDone
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties: { done: { type: boolean } }
+      responses:
+        '204': { description: Saved }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /ncrs:
+    get:
+      operationId: listNcrs
+      parameters:
+        - { name: projectId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NcrList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: raiseNcr
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NcrInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ncr' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /ncrs/{id}:
+    get:
+      operationId: getNcr
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ncr' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: updateNcr
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NcrPatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ncr' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /ncrs/{id}/actions/{name}:
+    post:
+      operationId: runNcrAction
+      description: name is advance or reopen.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ncr' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /capas:
+    get:
+      operationId: listCapas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Capa' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /quality/audits:
+    get:
+      operationId: listQualityAudits
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/QualityAudit' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: scheduleQualityAudit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [scope, date, leadId], properties: { scope: { type: string }, date: { type: string, format: date }, leadId: { type: string } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualityAudit' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /quality/kpis:
+    get:
+      operationId: getQualityKpis
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualityKpis' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /quality/management-review:
+    get:
+      operationId: getManagementReview
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [label, done], properties: { label: { type: string }, done: { type: boolean } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /risks/{id}:
+    get:
+      operationId: getRisk
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Risk' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: updateRisk
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [], properties: { likelihood: { type: integer }, consequence: { type: integer }, ownerId: { type: string }, treatment: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Risk' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /risks/{id}/actions/{name}:
+    post:
+      operationId: runRiskAction
+      description: name is treatment-verified or rebaseline (due and reason required).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [], properties: { due: { type: string, format: date }, reason: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Risk' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /hse:
+    get:
+      operationId: listHse
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/HseItem' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /hse/{id}/actions/close:
+    post:
+      operationId: closeHse
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [fileId], properties: { fileId: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HseItem' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /files:
+    post:
+      operationId: uploadFile
+      parameters:
+        - { name: name, in: query, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredFile' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /compliance:
+    get:
+      operationId: getCompliance
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [area, control, owner, status, level], properties: { area: { type: string }, control: { type: string }, owner: { type: string }, status: { type: string }, level: { type: string, enum: ['good', 'warn', 'crit'] } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /people/{id}/renewal:
+    post:
+      operationId: renewRegistration
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [expires, fileId], properties: { expires: { type: string, format: date }, fileId: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Person' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /changes/{id}:
+    get:
+      operationId: getChange
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: updateChange
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [], properties: { fee: { type: integer }, days: { type: integer }, notice: { type: string }, impacts: { $ref: '#/components/schemas/Impacts' } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /changes/{id}/actions/{name}:
+    post:
+      operationId: runChangeAction
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{id}/finance:
+    get:
+      operationId: getFinance
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finance' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{id}/invoices:
+    get:
+      operationId: listInvoices
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [id, period, amount, status], properties: { id: { type: string }, period: { type: string }, amount: { type: integer }, status: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{id}/obligations:
+    get:
+      operationId: listObligations
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [id, obligation, source, timeBar, owner, status, level], properties: { id: { type: string }, obligation: { type: string }, source: { type: string }, timeBar: { type: string }, owner: { type: string }, status: { type: string }, level: { type: string, enum: ['good', 'warn', 'crit'] } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /delegation-limits:
+    get:
+      operationId: getDelegationLimits
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DelegationLimits' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: setDelegationLimits
+      description: admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DelegationLimits' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DelegationLimits' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /dashboard/summary:
+    get:
+      operationId: getDashboard
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dashboard' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /dashboard/heatmap:
+    get:
+      operationId: getHeatmap
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Heatmap' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /dashboard/heatmap/{projectId}/{axis}:
+    get:
+      operationId: getHeatmapCell
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string } }
+        - { name: axis, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [id, title, detail], properties: { id: { type: string }, title: { type: string }, detail: { type: string }, url: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /dashboard/utilisation:
+    get:
+      operationId: getUtilisation
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [discipline, percent], properties: { discipline: { type: string }, percent: { type: integer } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /tenders:
+    get:
+      operationId: listTenders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TenderList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: importTender
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TenderInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tender' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /tenders/{id}:
+    get:
+      operationId: getTender
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tender' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /tenders/{id}/actions/decide:
+    post:
+      operationId: decideTender
+      description: bm and md only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [decision], properties: { decision: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tender' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /tenders/{id}/readiness:
+    post:
+      operationId: generateReadiness
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessPack' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /profile:
+    get:
+      operationId: getProfile
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveProfile
+      description: Creates a new version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /sources:
+    get:
+      operationId: listSources
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Source' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /sources/refresh:
+    post:
+      operationId: refreshSources
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [newNotices, addenda], properties: { newNotices: { type: integer }, addenda: { type: integer } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /alerts:
+    get:
+      operationId: listAlerts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [id, tenderId, text], properties: { id: { type: string }, tenderId: { type: string }, text: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /alerts/acknowledge:
+    post:
+      operationId: acknowledgeAlerts
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /vault:
+    get:
+      operationId: listVault
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/VaultItem' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /vault/{id}/renewal:
+    post:
+      operationId: renewVaultItem
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [expires, fileId], properties: { expires: { type: string, format: date }, fileId: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VaultItem' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /readiness:
+    get:
+      operationId: listReadiness
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /readiness/{id}:
+    get:
+      operationId: getReadiness
+      description: id is the tender id.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessPack' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /readiness/{id}/requirements/{reqId}:
+    patch:
+      operationId: updateRequirement
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: reqId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status], properties: { status: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessPack' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /readiness/{id}/gaps/{gapId}/actions/resolve:
+    post:
+      operationId: resolveGap
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: gapId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessPack' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /readiness/{id}/questions/{qId}/answer:
+    post:
+      operationId: answerQuestion
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: qId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [answer], properties: { answer: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessPack' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /readiness/{id}/actions/{name}:
+    post:
+      operationId: runReadinessAction
+      description: name is approve or create-project.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessPack' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /opportunities:
+    get:
+      operationId: listOpportunities
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpportunityList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: captureOpportunity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpportunityInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Opportunity' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /opportunities/{id}:
+    get:
+      operationId: getOpportunity
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Opportunity' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: updateOpportunity
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [], properties: { probability: { type: integer }, score: { $ref: '#/components/schemas/BidScore' }, checks: { $ref: '#/components/schemas/BidChecks' } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Opportunity' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /opportunities/{id}/actions/{name}:
+    post:
+      operationId: runOpportunityAction
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Opportunity' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /inspections:
+    get:
+      operationId: listInspections
+      parameters:
+        - { name: projectId, in: query, schema: { type: string } }
+        - { name: assignedTo, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Inspection' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /inspections/{id}/items/{i}:
+    patch:
+      operationId: setInspectionResult
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: i, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [result], properties: { result: { type: string, enum: ['P', 'F'] } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Inspection' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /inspections/{id}/photos:
+    post:
+      operationId: addInspectionPhoto
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: query, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Inspection' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /inspections/{id}/actions/submit:
+    post:
+      operationId: submitInspection
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Inspection' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /diary:
+    get:
+      operationId: listDiary
+      parameters:
+        - { name: projectId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/DiaryEntry' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: addDiaryEntry
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiaryInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiaryEntry' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /portal/submissions:
+    get:
+      operationId: listSubmissions
+      description: A client sees only its organisation.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Submission' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createSubmission
+      description: client only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [projectId, item, type, due], properties: { projectId: { type: string }, item: { type: string }, type: { type: string }, due: { type: string, format: date } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Submission' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /portal/submissions/{id}/actions/{name}:
+    post:
+      operationId: runSubmissionAction
+      description: name is accept, return or resubmit. client only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Submission' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /portal/documents:
+    get:
+      operationId: listPortalDocuments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PortalDocument' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /drawings:
+    get:
+      operationId: listDrawings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Drawing' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: registerDrawing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name, fileId], properties: { name: { type: string }, fileId: { type: string } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drawing' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /drawings/{id}:
+    get:
+      operationId: getDrawing
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drawing' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /drawings/{id}/actions/calibrate:
+    post:
+      operationId: calibrateDrawing
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [scale, cue], properties: { scale: { type: string }, cue: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Drawing' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /quantities:
+    get:
+      operationId: listQuantities
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Quantity' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /quantities/actions/accept-high:
+    post:
+      operationId: acceptHighConfidence
+      description: Accepts every pending candidate at 90 % or more.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Quantity' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /quantities/{id}/actions/{name}:
+    post:
+      operationId: runQuantityAction
+      description: accept, edit (with value) or reject.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [], properties: { value: { type: number } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quantity' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /boq:
+    get:
+      operationId: listBoqs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Boq' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: generateBoq
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Boq' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /boq/{rev}/actions/approve:
+    post:
+      operationId: approveBoq
+      description: qs only.
+      parameters:
+        - { name: rev, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Boq' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /boq/{rev}/export:
+    get:
+      operationId: exportBoq
+      parameters:
+        - { name: rev, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [name, csv], properties: { name: { type: string }, csv: { type: string } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /users:
+    get:
+      operationId: listUsers
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [id, name, roleLabel], properties: { id: { type: string }, name: { type: string }, roleLabel: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /emails:
+    get:
+      operationId: listEmails
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Email' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: writeEmail
+      description: Nothing leaves the platform.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [to, subject, body, context, draft], properties: { id: { type: string }, to: { type: string }, subject: { type: string }, body: { type: string }, context: { type: string }, draft: { type: boolean } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Email' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /emails/{id}/actions/{name}:
+    post:
+      operationId: runEmailAction
+      description: file (with context) or read.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [], properties: { context: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Email' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /events:
+    get:
+      operationId: listEvents
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CalendarEvent' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: addEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [date, title, context, kind], properties: { date: { type: string, format: date }, title: { type: string }, context: { type: string }, kind: { type: string } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarEvent' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /rooms:
+    get:
+      operationId: listRooms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Room' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /rooms/{id}/messages:
+    get:
+      operationId: listMessages
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Message' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: postMessage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /rooms/{id}/decisions:
+    post:
+      operationId: pinDecision
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [messageId], properties: { messageId: { type: string } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /actions:
+    get:
+      operationId: listActionItems
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ActionItem' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: addActionItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [title, ownerId, due, source, context], properties: { title: { type: string }, ownerId: { type: string }, due: { type: string, format: date }, source: { type: string }, context: { type: string } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionItem' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /actions/{id}/actions/complete:
+    post:
+      operationId: completeActionItem
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionItem' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /activity:
+    get:
+      operationId: listActivity
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [when, kind, text, context], properties: { when: { type: string }, kind: { type: string }, text: { type: string }, context: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /hub/connectors:
+    get:
+      operationId: getConnectors
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Connector' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: setConnector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [id, connected], properties: { id: { type: string }, connected: { type: boolean } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Connector' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /sources/{id}/actions/{name}:
+    post:
+      operationId: runSourceAction
+      description: enable or disable (kill switch). admin only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Source' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/workflows:
+    get:
+      operationId: listWorkflows
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [id, name, type, version, steps, active], properties: { id: { type: string }, name: { type: string }, type: { type: string }, version: { type: string }, steps: { type: string }, active: { type: integer } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/ai-runs:
+    get:
+      operationId: listAiRuns
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [id, useCase, context, model, promptVersion, evidence, confidence, review, timestamp], properties: { id: { type: string }, useCase: { type: string }, context: { type: string }, model: { type: string }, promptVersion: { type: string }, evidence: { type: string }, confidence: { type: number }, review: { type: string }, timestamp: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/templates:
+    get:
+      operationId: listTemplates
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: string } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/roles:
+    get:
+      operationId: listRoles
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [role, label, account, email], properties: { role: { type: string }, label: { type: string }, account: { type: string }, email: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/integrations:
+    get:
+      operationId: listIntegrations
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [name, status, detail], properties: { name: { type: string }, status: { type: string }, detail: { type: string } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/environments:
+    get:
+      operationId: getEnvironments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [stack, targets], properties: { stack: { type: array, items: { type: object, required: [layer, component, duty], properties: { layer: { type: string }, component: { type: string }, duty: { type: string } } } }, targets: { type: array, items: { type: object, required: [attribute, target], properties: { attribute: { type: string }, target: { type: string } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    IfMatch: { name: If-Match, in: header, required: true, description: Version of the record being changed, schema: { type: integer } }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [code, message, blockers]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        blockers:
+          type: array
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code: { type: string }
+              message: { type: string }
+    Role:
+      type: string
+      enum: [md, bm, pm, tl, dl, eng, qs, qm, dc, site, com, client, admin]
+    User:
+      type: object
+      required: [id, name, email, role, roleLabel, organisationId]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        roleLabel: { type: string }
+        organisationId: { type: string }
+    Session:
+      type: object
+      required: [user, today]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        today: { type: string, format: date }
+    LoginResult:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+    Milestone:
+      type: object
+      required: [name, date, status]
+      properties:
+        name: { type: string }
+        date: { type: string, format: date }
+        status: { type: string, enum: [done, planned, at-risk, late] }
+    Project:
+      type: object
+      required: [id, name, client, sector, province, contract, tier, gate, stage, fee, burn, earned, forecast, health, managerName, start, end, milestones]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        client: { type: string }
+        sector: { type: string }
+        province: { type: string }
+        contract: { type: string }
+        tier: { type: string, enum: [A, B, C] }
+        gate: { type: integer, minimum: 0, maximum: 11 }
+        stage: { type: string }
+        fee: { type: integer }
+        burn: { type: integer }
+        earned: { type: integer }
+        forecast: { type: integer }
+        health: { type: string, enum: [good, warn, crit] }
+        managerName: { type: string }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+        milestones:
+          type: array
+          items: { $ref: '#/components/schemas/Milestone' }
+    ProjectPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    AuditEntry:
+      type: object
+      required: [id, timestamp, actorName, action, reference, detail]
+      properties:
+        id: { type: string }
+        timestamp: { type: string, format: date-time }
+        actorName: { type: string }
+        action: { type: string }
+        reference: { type: string }
+        detail: { type: string }
+    AuditPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    Blocker:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    Action:
+      type: object
+      required: [name, label, allowed, blockers]
+      properties:
+        name: { type: string }
+        label: { type: string }
+        allowed: { type: boolean }
+        blockers: { type: array, items: { $ref: '#/components/schemas/Blocker' } }
+    Gate:
+      type: object
+      required: [n, code, label, status, evidence]
+      properties:
+        n: { type: integer }
+        code: { type: string }
+        label: { type: string }
+        status: { type: string, enum: ['passed', 'current', 'future'] }
+        evidence: { type: array, items: { type: object, required: [label, done], properties: { label: { type: string }, done: { type: boolean } } } }
+    GateBoard:
+      type: object
+      required: [version, current, gates, actions]
+      properties:
+        version: { type: integer }
+        current: { type: integer }
+        gates: { type: array, items: { $ref: '#/components/schemas/Gate' } }
+        actions: { type: array, items: { $ref: '#/components/schemas/Action' } }
+    Burn:
+      type: object
+      required: [fee, earned, actual, forecast, cpi, actualPercent, earnedPercent, series]
+      properties:
+        fee: { type: integer }
+        earned: { type: integer }
+        actual: { type: integer }
+        forecast: { type: integer }
+        cpi: { type: number }
+        actualPercent: { type: integer }
+        earnedPercent: { type: integer }
+        series: { type: array, items: { type: object, required: [period, planned], properties: { period: { type: string }, planned: { type: integer }, earned: { type: integer }, actual: { type: integer } } } }
+    Risk: { type: object, required: [id, projectId, title, category, likelihood, consequence, score, level, ownerId, ownerName, treatment, due, state, version, history, actions], properties: { id: { type: string }, projectId: { type: string }, title: { type: string }, category: { type: string }, likelihood: { type: integer }, consequence: { type: integer }, score: { type: integer }, level: { type: string, enum: ['Low', 'Medium', 'High', 'Critical'] }, ownerId: { type: string }, ownerName: { type: string }, treatment: { type: string }, due: { type: string, format: date }, state: { type: string, enum: ['Open', 'Overdue', 'Closed'] }, version: { type: integer }, history: { type: array, items: { $ref: '#/components/schemas/HistoryEntry' } }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    Change: { type: object, required: [id, projectId, title, trigger, fee, days, notice, impacts, state, editable, version, actions], properties: { id: { type: string }, projectId: { type: string }, title: { type: string }, trigger: { type: string }, fee: { type: integer }, days: { type: integer }, notice: { type: string }, impacts: { $ref: '#/components/schemas/Impacts' }, state: { type: string }, editable: { type: boolean }, version: { type: integer }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    Registration:
+      type: object
+      required: [number, body, expires, status]
+      properties:
+        number: { type: string }
+        body: { type: string }
+        expires: { type: string, format: date }
+        status: { type: string, enum: ['Valid', 'Expiring', 'Expired'] }
+    Person:
+      type: object
+      required: [id, name, position]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        position: { type: string }
+        registration: { $ref: '#/components/schemas/Registration' }
+    PersonRef:
+      type: object
+      required: [id, name, registrationStatus]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        registrationStatus: { type: string, enum: ['Valid', 'Expiring', 'Expired', 'None'] }
+    PackageState:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer }
+    Package:
+      type: object
+      required: [id, projectId, name, discipline, tier, state, version, author, checker, approver, planned, rtm, rtmTotal, openComments, closedComments, checks, checksEditable, actions]
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        discipline: { type: string }
+        tier: { type: string, enum: ['A', 'B', 'C'] }
+        state: { type: string }
+        version: { type: integer }
+        author: { $ref: '#/components/schemas/PersonRef' }
+        checker: { $ref: '#/components/schemas/PersonRef' }
+        approver: { $ref: '#/components/schemas/PersonRef' }
+        planned: { type: string, format: date }
+        rtm: { type: integer }
+        rtmTotal: { type: integer }
+        openComments: { type: integer }
+        closedComments: { type: integer }
+        checks: { type: array, items: { type: object, required: [name, label, done], properties: { name: { type: string }, label: { type: string }, done: { type: boolean } } } }
+        checksEditable: { type: boolean }
+        actions: { type: array, items: { $ref: '#/components/schemas/Action' } }
+    PackageList:
+      type: object
+      required: [items, states, total, awaitingReview, openComments, coveragePercent]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Package' } }
+        states: { type: array, items: { $ref: '#/components/schemas/PackageState' } }
+        total: { type: integer }
+        awaitingReview: { type: integer }
+        openComments: { type: integer }
+        coveragePercent: { type: integer }
+    Comment:
+      type: object
+      required: [id, authorName, text, createdAt, state]
+      properties:
+        id: { type: string }
+        authorName: { type: string }
+        text: { type: string }
+        createdAt: { type: string, format: date }
+        state: { type: string, enum: ['open', 'resolved'] }
+    HistoryEntry:
+      type: object
+      required: [date, text]
+      properties:
+        date: { type: string, format: date }
+        text: { type: string }
+    Document:
+      type: object
+      required: [id, projectId, title, type, discipline, revision, suitability, state, classification, ownerName, date, version, actions]
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        title: { type: string }
+        type: { type: string }
+        discipline: { type: string }
+        revision: { type: string }
+        suitability: { type: string }
+        state: { type: string }
+        classification: { type: string, enum: ['Internal', 'Client'] }
+        ownerName: { type: string }
+        date: { type: string, format: date }
+        version: { type: integer }
+        actions: { type: array, items: { $ref: '#/components/schemas/Action' } }
+    DocumentList:
+      type: object
+      required: [items, states]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Document' } }
+        states: { type: array, items: { $ref: '#/components/schemas/PackageState' } }
+    Transmittal:
+      type: object
+      required: [id, projectId, recipient, documentCount, date, purpose, acknowledged]
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        recipient: { type: string }
+        documentCount: { type: integer }
+        date: { type: string, format: date }
+        purpose: { type: string }
+        acknowledged: { type: boolean }
+    Task:
+      type: object
+      required: [id, title, detail, url, done]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        url: { type: string }
+        done: { type: boolean }
+    Impacts: { type: object, required: [tech, sched, fee, risk, contract], properties: { tech: { type: [boolean, "null"] }, sched: { type: [boolean, "null"] }, fee: { type: [boolean, "null"] }, risk: { type: [boolean, "null"] }, contract: { type: [boolean, "null"] } } }
+    Ncr: { type: object, required: [id, projectId, title, source, severity, state, ownerId, ownerName, raised, due, late, requirement, cause, rootCause, disposition, correctiveAction, effectivenessMeasure, reopenCount, version, history, actions], properties: { id: { type: string }, projectId: { type: string }, title: { type: string }, source: { type: string }, severity: { type: string, enum: ['Minor', 'Major', 'Critical'] }, state: { type: string }, ownerId: { type: string }, ownerName: { type: string }, raised: { type: string, format: date }, due: { type: string, format: date }, late: { type: boolean }, requirement: { type: string }, cause: { type: string }, rootCause: { type: string }, disposition: { type: string }, correctiveAction: { type: string }, effectivenessMeasure: { type: string }, capaId: { type: string }, reopenCount: { type: integer }, version: { type: integer }, history: { type: array, items: { $ref: '#/components/schemas/HistoryEntry' } }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    NcrList: { type: object, required: [items, flow, dispositions], properties: { items: { type: array, items: { $ref: '#/components/schemas/Ncr' } }, flow: { type: array, items: { type: string } }, dispositions: { type: array, items: { type: string } } } }
+    NcrInput: { type: object, required: [projectId, title, severity, source, requirement, ownerId], properties: { projectId: { type: string }, title: { type: string }, severity: { type: string }, source: { type: string }, requirement: { type: string }, cause: { type: string }, ownerId: { type: string } } }
+    NcrPatch: { type: object, required: [], properties: { disposition: { type: string }, cause: { type: string }, rootCause: { type: string }, correctiveAction: { type: string }, effectivenessMeasure: { type: string } } }
+    Capa: { type: object, required: [id, projectId, action, ownerName, due, state, measure], properties: { id: { type: string }, projectId: { type: string }, action: { type: string }, ownerName: { type: string }, due: { type: string, format: date }, state: { type: string }, measure: { type: string } } }
+    QualityAudit: { type: object, required: [id, scope, leadName, date, state, findings], properties: { id: { type: string }, scope: { type: string }, leadName: { type: string }, date: { type: string, format: date }, state: { type: string }, findings: { type: integer } } }
+    QualityKpis: { type: object, required: [tiles, table, causes], properties: { tiles: { type: array, items: { type: object, required: [value, label, hint, level], properties: { value: { type: string }, label: { type: string }, hint: { type: string }, level: { type: string, enum: ['good', 'warn', 'crit', 'info'] } } } }, table: { type: array, items: { type: object, required: [kpi, actual, target], properties: { kpi: { type: string }, actual: { type: string }, target: { type: string } } } }, causes: { type: array, items: { type: object, required: [label, count], properties: { label: { type: string }, count: { type: integer } } } } } }
+    RiskInput: { type: object, required: [projectId, title, category, likelihood, consequence, ownerId, treatment, due], properties: { projectId: { type: string }, title: { type: string }, category: { type: string }, likelihood: { type: integer }, consequence: { type: integer }, ownerId: { type: string }, treatment: { type: string }, due: { type: string, format: date } } }
+    HseItem: { type: object, required: [id, projectId, type, title, severity, state, due, version, actions], properties: { id: { type: string }, projectId: { type: string }, type: { type: string }, title: { type: string }, severity: { type: string }, state: { type: string }, due: { type: string }, evidence: { type: string }, version: { type: integer }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    StoredFile: { type: object, required: [id, name, sha256, size], properties: { id: { type: string }, name: { type: string }, sha256: { type: string }, size: { type: integer } } }
+    Finance: { type: object, required: [original, approvedVariations, baseline, pendingValue, pendingCount, actual, earned, forecast, variance, cpi], properties: { original: { type: integer }, approvedVariations: { type: integer }, baseline: { type: integer }, pendingValue: { type: integer }, pendingCount: { type: integer }, actual: { type: integer }, earned: { type: integer }, forecast: { type: integer }, variance: { type: integer }, cpi: { type: number } } }
+    DelegationLimits: { type: object, required: [pm, md], properties: { pm: { type: integer }, md: { type: integer } } }
+    Dashboard: { type: object, required: [tiles, filters, topRisks, openNcrs], properties: { tiles: { type: array, items: { type: object, required: [key, value, label, hint, level], properties: { key: { type: string }, value: { type: string }, label: { type: string }, hint: { type: string }, level: { type: string, enum: ['good', 'warn', 'crit', 'info'] }, url: { type: string } } } }, filters: { type: object, additionalProperties: { type: array, items: { type: string } } }, topRisks: { type: array, items: { $ref: '#/components/schemas/Risk' } }, openNcrs: { type: object, additionalProperties: { type: integer } } } }
+    Heatmap: { type: object, required: [axes, rows], properties: { axes: { type: array, items: { type: object, required: [key, label], properties: { key: { type: string }, label: { type: string } } } }, rows: { type: array, items: { type: object, required: [projectId, name, cells], properties: { projectId: { type: string }, name: { type: string }, cells: { type: array, items: { type: object, required: [axis, level], properties: { axis: { type: string }, level: { type: integer } } } } } } } } }
+    Tender: { type: object, required: [id, sources, reference, title, buyer, type, sector, discipline, province, value, closing, briefing, briefingMissed, cidbRequirement, documentCount, addenda, status, decision, version, match, actions], properties: { id: { type: string }, ocid: { type: string }, sources: { type: array, items: { type: string } }, reference: { type: string }, title: { type: string }, buyer: { type: string }, type: { type: string }, sector: { type: string }, discipline: { type: string }, province: { type: string }, value: { type: integer }, closing: { type: string, format: date }, cidbRequirement: { type: string }, briefing: { type: string }, briefingMissed: { type: boolean }, documentCount: { type: integer }, addenda: { type: integer }, status: { type: string, enum: ['Open', 'Closed'] }, decision: { type: string }, version: { type: integer }, match: { type: object, required: [gates, components, score, verdict, confidence], properties: { gates: { type: array, items: { type: object, required: [name, ok, why], properties: { name: { type: string }, ok: { type: boolean }, why: { type: string } } } }, components: { type: array, items: { type: object, required: [label, points, weight], properties: { label: { type: string }, points: { type: integer }, weight: { type: integer } } } }, score: { type: integer }, verdict: { type: string, enum: ['Recommended', 'Requires clarification', 'Ineligible', 'Low fit'] }, confidence: { type: number } } }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    TenderList: { type: object, required: [items, open, recommended, other, decided, profileVersion], properties: { items: { type: array, items: { $ref: '#/components/schemas/Tender' } }, open: { type: integer }, recommended: { type: integer }, other: { type: integer }, decided: { type: integer }, profileVersion: { type: integer } } }
+    TenderInput: { type: object, required: [title, buyer, type, sector, discipline, province, value, closing], properties: { title: { type: string }, buyer: { type: string }, type: { type: string }, sector: { type: string }, discipline: { type: string }, province: { type: string }, value: { type: integer }, closing: { type: string, format: date }, cidbRequirement: { type: string } } }
+    ProfileInput: { type: object, required: [cidbGrade, cidbClass, disciplines, provinces, valueMin, valueMax, capacityPM, capacityEng, exclusions, watchlist, keywords, alertCadence], properties: { cidbGrade: { type: integer }, cidbClass: { type: string }, disciplines: { type: array, items: { type: string } }, provinces: { type: array, items: { type: string } }, valueMin: { type: integer }, valueMax: { type: integer }, capacityPM: { type: integer }, capacityEng: { type: integer }, exclusions: { type: array, items: { type: string } }, watchlist: { type: array, items: { type: string } }, keywords: { type: array, items: { type: string } }, alertCadence: { type: string } } }
+    Profile: { type: object, required: [version, cidbLimit, cidbGrade, cidbClass, disciplines, provinces, valueMin, valueMax, capacityPM, capacityEng, exclusions, watchlist, keywords, alertCadence], properties: { version: { type: integer }, cidbLimit: { type: string }, cidbGrade: { type: integer }, cidbClass: { type: string }, disciplines: { type: array, items: { type: string } }, provinces: { type: array, items: { type: string } }, valueMin: { type: integer }, valueMax: { type: integer }, capacityPM: { type: integer }, capacityEng: { type: integer }, exclusions: { type: array, items: { type: string } }, watchlist: { type: array, items: { type: string } }, keywords: { type: array, items: { type: string } }, alertCadence: { type: string } } }
+    Source: { type: object, required: [id, name, kind, terms, status, lastRun, count, enabled, cadence], properties: { id: { type: string }, name: { type: string }, kind: { type: string }, terms: { type: string }, status: { type: string }, lastRun: { type: string }, count: { type: integer }, enabled: { type: boolean }, cadence: { type: string } } }
+    VaultItem: { type: object, required: [id, item, reference, expires, status, ownerName], properties: { id: { type: string }, item: { type: string }, reference: { type: string }, expires: { type: string }, status: { type: string, enum: ['Valid', 'Expiring', 'Expired'] }, ownerName: { type: string } } }
+    ReadinessList: { type: object, required: [packs, candidates], properties: { packs: { type: array, items: { type: object, required: [tenderId, title, status], properties: { tenderId: { type: string }, title: { type: string }, status: { type: string } } } }, candidates: { type: array, items: { type: object, required: [tenderId, title], properties: { tenderId: { type: string }, title: { type: string } } } } } }
+    ReadinessPack: { type: object, required: [tenderId, title, snapshot, frozenAt, status, score, version, docs, requirements, gaps, questions, wbs, resources, approvals, recommendation, actions], properties: { tenderId: { type: string }, title: { type: string }, snapshot: { type: string }, frozenAt: { type: string }, status: { type: string, enum: ['Processing', 'Superseded', 'Ready for bid', 'Needs clarification', 'Conditionally ready'] }, score: { type: integer }, version: { type: integer }, projectId: { type: string }, docs: { type: array, items: { type: object, required: [name, pages, hash, version], properties: { name: { type: string }, pages: { type: integer }, hash: { type: string }, version: { type: integer } } } }, requirements: { type: array, items: { type: object, required: [id, text, category, mandatory, ownerRole, status, evidence, confidence], properties: { id: { type: string }, text: { type: string }, category: { type: string }, mandatory: { type: boolean }, ownerRole: { type: string }, status: { type: string, enum: ['Covered', 'Gap', 'Open', 'Needs clarification'] }, evidence: { type: string }, confidence: { type: number } } } }, gaps: { type: array, items: { type: object, required: [id, text, severity, ownerName, due, state], properties: { id: { type: string }, text: { type: string }, severity: { type: string }, ownerName: { type: string }, due: { type: string, format: date }, state: { type: string, enum: ['Open', 'Resolved'] } } } }, questions: { type: array, items: { type: object, required: [id, text, to, due], properties: { id: { type: string }, text: { type: string }, to: { type: string }, due: { type: string, format: date }, answer: { type: string } } } }, wbs: { type: array, items: { type: string } }, resources: { type: array, items: { type: object, required: [role, who, availability], properties: { role: { type: string }, who: { type: string }, availability: { type: string } } } }, approvals: { type: array, items: { type: object, required: [role, label, approved], properties: { role: { type: string }, label: { type: string }, approved: { type: boolean } } } }, recommendation: { type: string }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    BidScore: { type: object, required: [fit, prob, margin, risk, partner, cost], properties: { fit: { type: integer }, prob: { type: integer }, margin: { type: integer }, risk: { type: integer }, partner: { type: integer }, cost: { type: integer } } }
+    BidChecks: { type: object, required: [conflict, integrity, eligibility, capacity], properties: { conflict: { type: boolean }, integrity: { type: boolean }, eligibility: { type: boolean }, capacity: { type: boolean } } }
+    OpportunityInput: { type: object, required: [name, client, value, route, deadline, sector, province], properties: { name: { type: string }, client: { type: string }, value: { type: integer }, route: { type: string }, deadline: { type: string, format: date }, sector: { type: string }, province: { type: string } } }
+    Opportunity: { type: object, required: [id, name, client, value, route, deadline, sector, province, stage, probability, score, total, checks, editable, version, actions], properties: { id: { type: string }, name: { type: string }, client: { type: string }, value: { type: integer }, route: { type: string }, deadline: { type: string, format: date }, sector: { type: string }, province: { type: string }, stage: { type: string }, probability: { type: integer }, score: { $ref: '#/components/schemas/BidScore' }, total: { type: integer }, checks: { $ref: '#/components/schemas/BidChecks' }, projectId: { type: string }, editable: { type: boolean }, version: { type: integer }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    OpportunityList: { type: object, required: [items, funnel], properties: { items: { type: array, items: { $ref: '#/components/schemas/Opportunity' } }, funnel: { type: array, items: { type: object, required: [stage, count, value], properties: { stage: { type: string }, count: { type: integer }, value: { type: integer } } } } } }
+    Inspection: { type: object, required: [id, projectId, title, location, type, assigneeName, mine, due, state, items, photos, actions], properties: { id: { type: string }, projectId: { type: string }, title: { type: string }, location: { type: string }, type: { type: string }, assigneeName: { type: string }, mine: { type: boolean }, due: { type: string, format: date }, state: { type: string, enum: ['Assigned', 'Completed', 'Failed'] }, items: { type: array, items: { type: object, required: [criterion, method, result], properties: { criterion: { type: string }, method: { type: string }, result: { type: string, enum: ['P', 'F', ''] } } } }, photos: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } } }, signedBy: { type: string }, ncrId: { type: string }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    DiaryInput: { type: object, required: [projectId, date, weather, labour, plant, note], properties: { projectId: { type: string }, date: { type: string, format: date }, weather: { type: string }, labour: { type: integer }, plant: { type: string }, note: { type: string } } }
+    DiaryEntry: { type: object, required: [id, authorName, projectId, date, weather, labour, plant, note], properties: { id: { type: string }, authorName: { type: string }, projectId: { type: string }, date: { type: string, format: date }, weather: { type: string }, labour: { type: integer }, plant: { type: string }, note: { type: string } } }
+    Submission: { type: object, required: [id, organisation, projectId, item, type, state, due, version, actions], properties: { id: { type: string }, organisation: { type: string }, projectId: { type: string }, item: { type: string }, type: { type: string }, state: { type: string }, due: { type: string, format: date }, version: { type: integer }, actions: { type: array, items: { $ref: '#/components/schemas/Action' } } } }
+    PortalDocument: { type: object, required: [id, projectId, title, revision, suitability, state, date], properties: { id: { type: string }, projectId: { type: string }, title: { type: string }, revision: { type: string }, suitability: { type: string }, state: { type: string }, date: { type: string, format: date } } }
+    Drawing: { type: object, required: [id, name, format, pages, revision, calibration, status, confidence, fields], properties: { id: { type: string }, name: { type: string }, format: { type: string }, pages: { type: integer }, revision: { type: string }, calibration: { type: string }, status: { type: string, enum: ['Extracted', 'Needs calibration', 'Unsupported', 'Awaiting extraction'] }, confidence: { type: number }, fields: { type: array, items: { type: object, required: [name, value, confidence], properties: { name: { type: string }, value: { type: string }, confidence: { type: number } } } }, fileName: { type: string } } }
+    Quantity: { type: object, required: [id, item, section, basis, value, rawValue, unit, drawingId, source, confidence, disposition], properties: { id: { type: string }, item: { type: string }, section: { type: string }, basis: { type: string }, value: { type: number }, rawValue: { type: number }, unit: { type: string }, drawingId: { type: string }, source: { type: string }, confidence: { type: number }, disposition: { type: string, enum: ['Pending', 'Accepted', 'Edited', 'Rejected'] } } }
+    Boq: { type: object, required: [revision, state, createdAt, items, assumptions], properties: { revision: { type: string }, state: { type: string, enum: ['Draft', 'Approved'] }, createdAt: { type: string }, approvedBy: { type: string }, items: { type: array, items: { type: object, required: [section, number, description, specification, unit, quantity, source, confidence], properties: { section: { type: string }, number: { type: string }, description: { type: string }, specification: { type: string }, unit: { type: string }, quantity: { type: number }, source: { type: string }, confidence: { type: number } } } }, assumptions: { type: array, items: { type: string } } } }
+    Email: { type: object, required: [id, direction, from, to, subject, body, context, date, filed, unread], properties: { id: { type: string }, direction: { type: string, enum: ['In', 'Out', 'Draft'] }, from: { type: string }, to: { type: string }, subject: { type: string }, body: { type: string }, context: { type: string }, date: { type: string, format: date }, filed: { type: boolean }, unread: { type: boolean } } }
+    CalendarEvent: { type: object, required: [id, date, title, context, kind], properties: { id: { type: string }, date: { type: string, format: date }, title: { type: string }, context: { type: string }, kind: { type: string } } }
+    Room: { type: object, required: [id, name, context, last], properties: { id: { type: string }, name: { type: string }, context: { type: string }, last: { type: string } } }
+    Message: { type: object, required: [id, roomId, authorName, text, time, decision], properties: { id: { type: string }, roomId: { type: string }, authorName: { type: string }, text: { type: string }, time: { type: string }, decision: { type: boolean } } }
+    ActionItem: { type: object, required: [id, title, ownerId, ownerName, due, source, context, done], properties: { id: { type: string }, title: { type: string }, ownerId: { type: string }, ownerName: { type: string }, due: { type: string, format: date }, source: { type: string }, context: { type: string }, done: { type: boolean } } }
+    Connector: { type: object, required: [id, name, detail, native, connected], properties: { id: { type: string }, name: { type: string }, detail: { type: string }, native: { type: boolean }, connected: { type: boolean } } }
