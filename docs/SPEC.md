@@ -2,7 +2,7 @@
 
 Plateforme de gestion pour un bureau d'ingénierie civile (Eminova Technologies).
 
-- **Source :** `index.html` (maquette). Aucun document d'architecture disponible.
+- **Source :** `docs/mockup.html` (maquette). Aucun document d'architecture disponible.
 - **Validation métier :** aucune. Cette spécification fait foi pour la démonstration.
 - **Cible :** une interface complète, branchée sur une API simulée, dans laquelle le backend réel sera greffé plus tard sans réécrire les écrans.
 

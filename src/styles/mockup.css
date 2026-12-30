@@ -1,4 +1,4 @@
-/* Copied from the mockup (index.html). App-specific rules go in app.css. */
+/* Copied from the mockup (docs/mockup.html). App-specific rules go in app.css. */
 
 /* Layout: fixed left rail of 12 workspaces (horizontal tab strip on phones), sticky top bar, scrolling main pane, right-hand record drawer, toast stack. */
 :root{
